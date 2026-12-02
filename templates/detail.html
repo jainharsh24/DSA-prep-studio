@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}#{{ problem.leetcode_no }} {{ problem.title }} - LeetCode Prep{% endblock %}
+
+{% block content %}
+<div class="detail-navigation">
+    <a href="{{ url_for('problems_list') }}" class="back-link">
+        ← Back to Problems List
+    </a>
+</div>
+
+<!-- Problem Header Card -->
+<section class="card problem-header-card">
+    <div class="header-main-info">
+        <div class="problem-meta-top">
+            <span class="problem-id-tag">LeetCode #{{ problem.leetcode_no }}</span>
+            <span class="badge badge-diff-{{ problem.difficulty|lower }}">
+                {{ problem.difficulty }}
+            </span>
+            <span class="badge badge-topic">{{ problem.topic }}</span>
+            {% if problem.subtopic and problem.subtopic != 'General' %}
+                <span class="badge badge-subtopic">{{ problem.subtopic }}</span>
+            {% endif %}
+        </div>
+        <h1 class="detail-problem-title">{{ problem.title }}</h1>
+        <div class="detail-meta-bottom">
+            <span class="text-muted">Added: {{ problem.created_at.strftime('%b %d, %Y') if problem.created_at else 'Recently' }}</span>
+            <span class="meta-dot">&bull;</span>
+            <span class="text-muted">{{ submissions|length }} Saved Solution{% if submissions|length != 1 %}s{% endif %}</span>
+        </div>
+    </div>
+    <div class="header-actions">
+        <a 
+            href="https://leetcode.com/problemset/all/?search={{ problem.leetcode_no }}" 
+            target="_blank" 
+            rel="noopener noreferrer" 
+            class="btn btn-secondary"
+            title="Open on LeetCode"
+        >
+            🔗 Open on LeetCode ↗
+        </a>
+        <button class="btn btn-primary" onclick="toggleAddSubmissionForm()">
+            + Add Another Solution
+        </button>
+    </div>
+</section>
+
+<!-- Add New Submission Form Card (Hidden by default) -->
+<section class="card form-card hidden-section" id="add-submission-section">
+    <div class="card-header">
+        <h2 class="card-title">
+            <span>➕</span> Add Alternative Solution / Approach
+        </h2>
+        <span class="card-hint">Track different trade-offs, languages, or optimized solutions for this problem.</span>
+    </div>
+    <form action="{{ url_for('problem_detail', problem_id=problem.id) }}" method="POST" class="add-submission-form">
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label for="sub-language" class="form-label">Language <span class="required">*</span></label>
+                <select id="sub-language" name="language" class="form-control" required>
+                    {% for lang in languages %}
+                        <option value="{{ lang }}" {% if lang == 'Python' %}selected{% endif %}>{{ lang }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="sub-approach" class="form-label">
+                    Approach Notes <span class="label-hint">(Initial thoughts / intuition)</span>
+                </label>
+                <input 
+                    type="text" 
+                    id="sub-approach" 
+                    name="my_approach" 
+                    class="form-control" 
+                    placeholder="e.g. Optimized two-pointer approach, O(N) time O(1) space"
+                >
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="sub-code" class="form-label">Solution Code <span class="required">*</span></label>
+            <textarea 
+                id="sub-code" 
+                name="code" 
+                class="form-control code-editor" 
+                placeholder="Paste your alternative code solution here..." 
+                rows="10" 
+                required
+            ></textarea>
+            <span class="field-hint">Tip: Press Tab to indent 4 spaces inside the code box.</span>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                💾 Save Submission
+            </button>
+            <button type="button" class="btn btn-ghost" onclick="toggleAddSubmissionForm()">
+                Cancel
+            </button>
+        </div>
+    </form>
+</section>
+
+<!-- Submissions List -->
+<section class="submissions-container">
+    <h2 class="section-heading">Solutions & Approach Explanations</h2>
+
+    {% if submissions %}
+        <div class="submissions-list">
+            {% for sub in submissions %}
+                <div class="card submission-card" id="submission-{{ sub.id }}">
+                    <!-- Header -->
+                    <div class="submission-header">
+                        <div class="submission-info">
+                            <span class="badge badge-lang">{{ sub.language }}</span>
+                            <span class="submission-date text-muted">
+                                Saved {{ sub.created_at.strftime('%b %d, %Y at %I:%M %p') if sub.created_at else 'Recently' }}
+                            </span>
+                            {% if sub.explanation_json %}
+                                <span class="badge badge-coach-active">🎓 Coach Feedback Ready</span>
+                            {% endif %}
+                        </div>
+                        <div class="submission-actions">
+                            <button 
+                                class="btn btn-sm btn-secondary copy-btn" 
+                                onclick="copyCode(this, 'code-block-{{ sub.id }}')"
+                                title="Copy code to clipboard"
+                            >
+                                <span class="copy-icon">📋</span> Copy Code
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Solution Code Display -->
+                    <div class="code-container">
+                        <pre class="code-pre"><code id="code-block-{{ sub.id }}" class="code-block font-mono">{{ sub.code }}</code></pre>
+                    </div>
+
+                    <!-- Approach Form (Explain your approach in your own words) -->
+                    <div class="approach-form-card">
+                        <form 
+                            action="{{ url_for('process_explanation', submission_id=sub.id) }}" 
+                            method="POST" 
+                            class="explain-form"
+                            onsubmit="handleExplainSubmit(this)"
+                        >
+                            <div class="form-group">
+                                <div class="approach-header-row">
+                                    <label for="approach-text-{{ sub.id }}" class="form-label approach-label">
+                                        💬 Explain your approach in your own words:
+                                    </label>
+                                    {% if sub.explained_at %}
+                                        <span class="text-muted text-xs">
+                                            Last evaluated: {{ sub.explained_at.strftime('%b %d, %I:%M %p') }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <textarea 
+                                    id="approach-text-{{ sub.id }}" 
+                                    name="my_approach" 
+                                    class="form-control approach-textarea" 
+                                    placeholder="Explain your approach in your own words (e.g. data structures chosen, why you used them, key algorithmic steps, time/space trade-offs, and edge cases handled)..."
+                                    rows="4"
+                                >{{ sub.my_approach or '' }}</textarea>
+                            </div>
+
+                            <div class="approach-actions-bar">
+                                <div class="approach-btn-group">
+                                    <button 
+                                        type="submit" 
+                                        class="btn btn-primary explain-btn"
+                                        id="explain-btn-{{ sub.id }}"
+                                    >
+                                        {% if sub.explanation_json %}
+                                            <span class="btn-icon">🔄</span> <span class="btn-text">Regenerate Analysis</span>
+                                        {% else %}
+                                            <span class="btn-icon">⚡</span> <span class="btn-text">Explain / Process</span>
+                                        {% endif %}
+                                    </button>
+                                    <button 
+                                        type="submit" 
+                                        formaction="{{ url_for('save_approach_only', submission_id=sub.id) }}" 
+                                        class="btn btn-secondary btn-sm"
+                                        title="Save your approach notes without re-calling the AI service"
+                                    >
+                                        💾 Save Notes Only
+                                    </button>
+                                </div>
+                                <span class="approach-hint">
+                                    AI Interview Coach evaluates algorithmic correctness, complexities, edge cases, and alternatives.
+                                </span>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Explain Box (Strict Interview Coach Critique) -->
+                    {% if sub.explanation_json %}
+                        {% set exp = sub.explanation_json %}
+                        <div class="explain-box" id="explain-box-{{ sub.id }}">
+                            <div class="explain-box-header">
+                                <div class="explain-box-title">
+                                    <span class="coach-badge">AI Interview Coach</span>
+                                    <h3>Strict Evaluation & Algorithmic Breakdown</h3>
+                                </div>
+                                <form action="{{ url_for('process_explanation', submission_id=sub.id) }}" method="POST" style="margin:0;" onsubmit="handleExplainSubmit(this)">
+                                    <input type="hidden" name="my_approach" value="{{ sub.my_approach or '' }}">
+                                    <button type="submit" class="btn btn-outline btn-sm">
+                                        🔄 Re-run Coach
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="explain-box-body">
+                                <!-- 1. Correct Approach -->
+                                <div class="coach-section">
+                                    <h4 class="coach-section-title">
+                                        <span class="section-icon">🎯</span> Correct & Optimal Approach
+                                    </h4>
+                                    <ul class="coach-bullet-list">
+                                        {% for item in exp.correct_approach %}
+                                            <li>{{ item }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+
+                                <!-- 2. Why this data structure -->
+                                <div class="coach-section">
+                                    <h4 class="coach-section-title">
+                                        <span class="section-icon">🏗️</span> Why This Data Structure?
+                                    </h4>
+                                    <div class="coach-callout">
+                                        <p>{{ exp.why_this_data_structure }}</p>
+                                    </div>
+                                </div>
+
+                                <!-- 3. Complexity Analysis -->
+                                <div class="coach-section">
+                                    <h4 class="coach-section-title">
+                                        <span class="section-icon">⏱️</span> Complexity Analysis
+                                    </h4>
+                                    <div class="complexity-grid">
+                                        <div class="complexity-card">
+                                            <span class="complexity-label">Time Complexity</span>
+                                            <span class="complexity-val font-mono">{{ exp.time_complexity }}</span>
+                                        </div>
+                                        <div class="complexity-card">
+                                            <span class="complexity-label">Space Complexity</span>
+                                            <span class="complexity-val font-mono">{{ exp.space_complexity }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 4. Alternative Methods Table -->
+                                <div class="coach-section">
+                                    <h4 class="coach-section-title">
+                                        <span class="section-icon">🔄</span> Alternative Methods & Trade-offs
+                                    </h4>
+                                    {% if exp.alternative_methods %}
+                                        <div class="table-responsive">
+                                            <table class="alt-methods-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Method</th>
+                                                        <th style="width: 110px;">Time</th>
+                                                        <th style="width: 110px;">Space</th>
+                                                        <th>Why Not Used / Interview Trade-off</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for alt in exp.alternative_methods %}
+                                                        <tr>
+                                                            <td class="font-semibold">{{ alt.method }}</td>
+                                                            <td class="font-mono text-muted">{{ alt.time }}</td>
+                                                            <td class="font-mono text-muted">{{ alt.space }}</td>
+                                                            <td class="text-secondary">{{ alt.why_not_used }}</td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    {% else %}
+                                        <p class="text-muted">No alternative methods recorded.</p>
+                                    {% endif %}
+                                </div>
+
+                                <!-- 5. Strict Critique: What I got right vs What I missed -->
+                                <div class="coach-section">
+                                    <div class="critique-grid">
+                                        <!-- What I Got Right -->
+                                        <div class="critique-card critique-right">
+                                            <h4 class="critique-title text-success">
+                                                <span>✅</span> What You Got Right
+                                            </h4>
+                                            {% if exp.what_i_got_right %}
+                                                <ul class="critique-list">
+                                                    {% for right_item in exp.what_i_got_right %}
+                                                        <li>{{ right_item }}</li>
+                                                    {% endfor %}
+                                                </ul>
+                                            {% else %}
+                                                <p class="text-muted">No explicit strengths identified.</p>
+                                            {% endif %}
+                                        </div>
+
+                                        <!-- What I Missed -->
+                                        <div class="critique-card critique-missed">
+                                            <h4 class="critique-title text-danger">
+                                                <span>⚠️</span> What You Missed & Edge Cases
+                                            </h4>
+                                            {% if exp.what_i_missed %}
+                                                <ul class="critique-list">
+                                                    {% for missed_item in exp.what_i_missed %}
+                                                        <li>{{ missed_item }}</li>
+                                                    {% endfor %}
+                                                </ul>
+                                            {% else %}
+                                                <p class="text-muted">No major omissions detected. Great job!</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 6. Pseudo Code -->
+                                {% if exp.pseudo_code %}
+                                    <div class="coach-section">
+                                        <div class="pseudo-header">
+                                            <h4 class="coach-section-title">
+                                                <span class="section-icon">💻</span> Optimal Pseudo-Code / Logic
+                                            </h4>
+                                            <button 
+                                                class="btn btn-sm btn-ghost copy-btn"
+                                                onclick="copyCode(this, 'pseudo-code-{{ sub.id }}')"
+                                            >
+                                                📋 Copy
+                                            </button>
+                                        </div>
+                                        <div class="pseudo-container">
+                                            <pre class="code-pre"><code id="pseudo-code-{{ sub.id }}" class="code-block font-mono">{{ exp.pseudo_code }}</code></pre>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card empty-state">
+            <div class="empty-icon">📝</div>
+            <h3>No submissions recorded yet</h3>
+            <p>Add your code solution for this problem using the button above.</p>
+            <button class="btn btn-primary" onclick="toggleAddSubmissionForm()">Add Solution</button>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

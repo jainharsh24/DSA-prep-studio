@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}Problems & Solutions - LeetCode Interview Prep{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Interview Problem Log</h1>
+        <p class="page-subtitle">Track, review, and master patterns for your upcoming technical interviews.</p>
+    </div>
+    <button class="btn btn-primary" id="toggle-add-form-btn" onclick="toggleAddForm()">
+        <span id="toggle-icon">+</span> <span id="toggle-text">Add New Problem</span>
+    </button>
+</div>
+
+<!-- Stats Bar -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">Total Problems</span>
+        <span class="stat-value text-white">{{ stats.total or 0 }}</span>
+    </div>
+    <div class="stat-card stat-easy">
+        <span class="stat-label">Easy</span>
+        <span class="stat-value text-easy">{{ stats.easy_count or 0 }}</span>
+    </div>
+    <div class="stat-card stat-medium">
+        <span class="stat-label">Medium</span>
+        <span class="stat-value text-medium">{{ stats.medium_count or 0 }}</span>
+    </div>
+    <div class="stat-card stat-hard">
+        <span class="stat-label">Hard</span>
+        <span class="stat-value text-hard">{{ stats.hard_count or 0 }}</span>
+    </div>
+</div>
+
+<!-- Add Problem Form Card (Collapsible) -->
+<section class="card form-card" id="add-form">
+    <div class="card-header">
+        <h2 class="card-title">
+            <span class="header-icon">📝</span> Add Problem & Submission
+        </h2>
+        <span class="card-hint">Saves the problem metadata and your first code solution.</span>
+    </div>
+    <form action="{{ url_for('problems_list') }}" method="POST" class="add-problem-form" id="problem-entry-form">
+        <div class="form-grid-3">
+            <div class="form-group">
+                <label for="leetcode_no" class="form-label">LeetCode # <span class="required">*</span></label>
+                <input 
+                    type="number" 
+                    id="leetcode_no" 
+                    name="leetcode_no" 
+                    class="form-control" 
+                    placeholder="e.g. 1" 
+                    min="1" 
+                    required
+                >
+            </div>
+            <div class="form-group span-2">
+                <label for="title" class="form-label">Problem Title <span class="required">*</span></label>
+                <input 
+                    type="text" 
+                    id="title" 
+                    name="title" 
+                    class="form-control" 
+                    placeholder="e.g. Two Sum" 
+                    required
+                >
+            </div>
+        </div>
+
+        <div class="form-grid-3">
+            <div class="form-group">
+                <label for="difficulty" class="form-label">Difficulty <span class="required">*</span></label>
+                <select id="difficulty" name="difficulty" class="form-control" required>
+                    {% for diff in difficulties %}
+                        <option value="{{ diff }}" {% if diff == 'Medium' %}selected{% endif %}>{{ diff }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="topic" class="form-label">Topic <span class="required">*</span></label>
+                <select id="topic" name="topic" class="form-control" onchange="updateSubtopics()" required>
+                    <option value="" disabled selected>Select a topic...</option>
+                    {% for top in topics_list %}
+                        <option value="{{ top }}">{{ top }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="subtopic" class="form-label">Subtopic / Pattern</label>
+                <select id="subtopic" name="subtopic" class="form-control">
+                    <option value="General">Select a topic first...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="my_approach" class="form-label">
+                My Approach / Notes 
+                <span class="label-hint">(Key intuition, time/space complexity, edge cases)</span>
+            </label>
+            <textarea 
+                id="my_approach" 
+                name="my_approach" 
+                class="form-control textarea-approach" 
+                placeholder="e.g. Use a hash map to store complement values (target - num). Single pass through the array. Time: O(n), Space: O(n)."
+                rows="2"
+            ></textarea>
+        </div>
+
+        <div class="form-group">
+            <div class="code-header-row">
+                <label for="code" class="form-label">Solution Code <span class="required">*</span></label>
+                <div class="language-selector">
+                    <label for="language" class="language-label">Language:</label>
+                    <select id="language" name="language" class="form-control form-control-sm language-select">
+                        {% for lang in languages %}
+                            <option value="{{ lang }}" {% if lang == 'Python' %}selected{% endif %}>{{ lang }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <textarea 
+                id="code" 
+                name="code" 
+                class="form-control code-editor" 
+                placeholder="class Solution:&#10;    def twoSum(self, nums: List[int], target: int) -> List[int]:&#10;        seen = {}&#10;        for i, num in enumerate(nums):&#10;            comp = target - num&#10;            if comp in seen:&#10;                return [seen[comp], i]&#10;            seen[num] = i&#10;        return []" 
+                rows="10" 
+                required
+            ></textarea>
+            <span class="field-hint">Tip: Press Tab to indent 4 spaces inside the code box.</span>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">
+                💾 Save Problem & Submission
+            </button>
+            <button type="button" class="btn btn-ghost" onclick="toggleAddForm()">Cancel</button>
+        </div>
+    </form>
+</section>
+
+<!-- Filter & Search Toolbar -->
+<section class="card filter-card">
+    <form method="GET" action="{{ url_for('problems_list') }}" class="filter-form">
+        <div class="filter-grid">
+            <div class="filter-item">
+                <label for="filter-topic" class="filter-label">Filter by Topic</label>
+                <select id="filter-topic" name="topic" class="form-control" onchange="this.form.submit()">
+                    <option value="All" {% if selected_topic == 'All' %}selected{% endif %}>All Topics</option>
+                    {% for top in topics_list %}
+                        <option value="{{ top }}" {% if selected_topic == top %}selected{% endif %}>{{ top }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="filter-difficulty" class="filter-label">Filter by Difficulty</label>
+                <select id="filter-difficulty" name="difficulty" class="form-control" onchange="this.form.submit()">
+                    <option value="All" {% if selected_difficulty == 'All' %}selected{% endif %}>All Difficulties</option>
+                    {% for diff in difficulties %}
+                        <option value="{{ diff }}" {% if selected_difficulty == diff %}selected{% endif %}>{{ diff }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-item filter-search">
+                <label for="filter-search" class="filter-label">Search</label>
+                <div class="search-input-wrapper">
+                    <input 
+                        type="text" 
+                        id="filter-search" 
+                        name="search" 
+                        value="{{ search_query }}" 
+                        class="form-control" 
+                        placeholder="Search by title or # (e.g. 1 or Two Sum)..."
+                    >
+                    <button type="submit" class="btn btn-secondary">Search</button>
+                </div>
+            </div>
+            {% if selected_topic != 'All' or selected_difficulty != 'All' or search_query %}
+                <div class="filter-item filter-reset">
+                    <a href="{{ url_for('problems_list') }}" class="btn btn-outline btn-reset">
+                        Reset Filters ✕
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- Problems List Table -->
+<section class="card table-card">
+    <div class="table-header">
+        <h2 class="card-title">Saved Problems ({{ problems|length }})</h2>
+    </div>
+
+    {% if problems %}
+        <div class="table-responsive">
+            <table class="problems-table">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">#</th>
+                        <th>Title</th>
+                        <th style="width: 110px;">Difficulty</th>
+                        <th>Topic / Pattern</th>
+                        <th style="width: 120px;">Submissions</th>
+                        <th style="width: 140px; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in problems %}
+                        <tr class="problem-row">
+                            <td class="font-mono text-muted">#{{ p.leetcode_no }}</td>
+                            <td>
+                                <a href="{{ url_for('problem_detail', problem_id=p.id) }}" class="problem-title-link">
+                                    {{ p.title }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge badge-diff-{{ p.difficulty|lower }}">
+                                    {{ p.difficulty }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="topic-tags">
+                                    <span class="badge badge-topic">{{ p.topic }}</span>
+                                    {% if p.subtopic and p.subtopic != 'General' %}
+                                        <span class="badge badge-subtopic">{{ p.subtopic }}</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-count">
+                                    {{ p.submission_count }} solution{% if p.submission_count != 1 %}s{% endif %}
+                                </span>
+                            </td>
+                            <td class="actions-cell">
+                                <a href="{{ url_for('problem_detail', problem_id=p.id) }}" class="btn btn-sm btn-outline">
+                                    View Code
+                                </a>
+                                <form action="{{ url_for('delete_problem', problem_id=p.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete problem #{{ p.leetcode_no }}?');">
+                                    <button type="submit" class="btn btn-sm btn-danger-ghost" title="Delete Problem">
+                                        🗑
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📂</div>
+            <h3>No problems found</h3>
+            {% if selected_topic != 'All' or selected_difficulty != 'All' or search_query %}
+                <p>No problems match your current search filters.</p>
+                <a href="{{ url_for('problems_list') }}" class="btn btn-secondary">Clear Filters</a>
+            {% else %}
+                <p>You haven't saved any LeetCode solutions yet. Use the form above to add your first problem!</p>
+                <button class="btn btn-primary" onclick="openAddForm()">Add Your First Problem</button>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Embedded topics map from backend
+    window.TOPICS_MAP = {{ topics_map | tojson }};
+</script>
+{% endblock %}

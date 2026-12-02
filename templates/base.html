@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LeetCode Interview Prep{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('index') }}" class="brand">
+                <span class="brand-icon">⚡</span>
+                <span class="brand-name">LeetCode <span class="brand-sub">Prep</span></span>
+            </a>
+            <nav class="nav-links">
+                <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
+                    🌳 Topic Tree
+                </a>
+                <a href="{{ url_for('problems_list') }}" class="nav-link {% if request.endpoint == 'problems_list' %}active{% endif %}">
+                    📋 Problems
+                </a>
+                <a href="{{ url_for('cheatsheet') }}" class="nav-link {% if request.endpoint == 'cheatsheet' %}active{% endif %}">
+                    📊 Cheatsheet
+                </a>
+                <a href="{{ url_for('problems_list') }}#add-form" class="btn btn-sm btn-primary">
+                    + Add Problem
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="flash-alert flash-{{ category }}">
+                            <span class="flash-icon">
+                                {% if category == 'success' %}✓
+                                {% elif category == 'error' %}✕
+                                {% else %}ℹ{% endif %}
+                            </span>
+                            <span class="flash-message">{{ message }}</span>
+                            <button class="flash-close" onclick="this.parentElement.remove()">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <p>LeetCode Interview Prep &bull; Single-user local workspace</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

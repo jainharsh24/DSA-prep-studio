@@ -1,0 +1,449 @@
+{% extends "base.html" %}
+
+{% block title %}DSA & Java Collections Cheatsheet - LeetCode Prep{% endblock %}
+
+{% block content %}
+<div class="page-header cheatsheet-header">
+    <div>
+        <h1 class="page-title">
+            <span class="gradient-text">DSA & Java Collections Cheatsheet</span>
+        </h1>
+        <p class="page-subtitle">
+            Quick-reference size chart for time/space complexity, sorting algorithms, Java Collections methods, and problem patterns.
+        </p>
+    </div>
+    <div class="cheatsheet-header-actions">
+        <a href="{{ url_for('api_cheatsheet') }}" target="_blank" class="btn btn-sm btn-secondary" title="View raw JSON data">
+            <span>{ }</span> Raw JSON
+        </a>
+    </div>
+</div>
+
+<!-- Search & Navigation Bar -->
+<section class="card cheatsheet-controls-card">
+    <div class="cheatsheet-controls-row">
+        <div class="cheatsheet-search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input 
+                type="text" 
+                id="cheatsheet-search" 
+                class="form-control cheatsheet-search-input" 
+                placeholder="Search across all tables (e.g. O(1), HashMap, Sliding Window, poll, Quick Sort)..."
+                oninput="filterCheatsheet(this.value)"
+            >
+            <button id="clear-cs-search-btn" class="search-clear-btn" onclick="clearCheatsheetSearch()" style="display: none;">✕</button>
+        </div>
+
+        <!-- Section Navigation Jump Pills -->
+        <div class="cheatsheet-nav-pills">
+            <button class="cs-nav-pill active" onclick="jumpToSection('all', this)">All</button>
+            <button class="cs-nav-pill" onclick="jumpToSection('sec-data-structures', this)">1. Data Structures</button>
+            <button class="cs-nav-pill" onclick="jumpToSection('sec-sorting', this)">2. Sorting</button>
+            <button class="cs-nav-pill" onclick="jumpToSection('sec-java-collections', this)">3. Java Collections</button>
+            <button class="cs-nav-pill" onclick="jumpToSection('sec-patterns', this)">4. Problem Patterns</button>
+        </div>
+    </div>
+
+    <!-- Big-O Complexity Legend (Size Chart Reference) -->
+    <div class="complexity-legend-bar">
+        <span class="legend-title">Big-O Complexity Scale:</span>
+        <span class="o-badge o-1">O(1) Excellent</span>
+        <span class="o-badge o-logn">O(log n) Good</span>
+        <span class="o-badge o-n">O(n) Fair</span>
+        <span class="o-badge o-nlogn">O(n log n) Moderate</span>
+        <span class="o-badge o-n2">O(n²) Poor</span>
+        <span class="o-badge o-exp">O(2ⁿ) / O(n!) Terrible</span>
+    </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- 1. DATA STRUCTURES COMPLEXITY TABLE -->
+<!-- ========================================================================= -->
+<section class="card cs-section-card" id="sec-data-structures">
+    <div class="cs-section-header">
+        <div class="cs-title-group">
+            <span class="cs-section-badge">Section 1</span>
+            <h2 class="cs-section-title">Data Structures Complexity Chart</h2>
+        </div>
+        <span class="cs-match-count" id="ds-match-count">{{ data_structures|length }} entries</span>
+    </div>
+    <p class="cs-section-desc text-muted">
+        Average and worst-case time complexities for access, search, insertion, and deletion operations, plus worst-case auxiliary space.
+    </p>
+
+    <div class="table-responsive">
+        <table class="cs-table ds-table">
+            <thead>
+                <tr>
+                    <th style="min-width: 170px;">Data Structure</th>
+                    <th style="min-width: 110px;">Access (Avg / Worst)</th>
+                    <th style="min-width: 110px;">Search (Avg / Worst)</th>
+                    <th style="min-width: 110px;">Insert (Avg / Worst)</th>
+                    <th style="min-width: 110px;">Delete (Avg / Worst)</th>
+                    <th style="min-width: 80px;">Space</th>
+                    <th>Key Characteristics & Interview Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ds in data_structures %}
+                    <tr class="cs-row ds-row" data-search="{{ ds.name }} {{ ds.category }} {{ ds.notes }} {{ ds.access_avg }} {{ ds.search_avg }} {{ ds.insert_avg }} {{ ds.delete_avg }}">
+                        <td class="font-semibold ds-name-cell">
+                            <span class="ds-pill">{{ ds.name }}</span>
+                            <span class="ds-category text-muted">{{ ds.category }}</span>
+                        </td>
+                        <td class="font-mono text-center">
+                            <div class="complexity-cell">
+                                <span class="o-badge-mini {{ get_complexity_class(ds.access_avg) }}">{{ ds.access_avg }}</span>
+                                {% if ds.access_worst != ds.access_avg and ds.access_worst != 'N/A' %}
+                                    <span class="worst-sub font-mono">worst: {{ ds.access_worst }}</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="font-mono text-center">
+                            <div class="complexity-cell">
+                                <span class="o-badge-mini {{ get_complexity_class(ds.search_avg) }}">{{ ds.search_avg }}</span>
+                                {% if ds.search_worst != ds.search_avg %}
+                                    <span class="worst-sub font-mono">worst: {{ ds.search_worst }}</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="font-mono text-center">
+                            <div class="complexity-cell">
+                                <span class="o-badge-mini {{ get_complexity_class(ds.insert_avg) }}">{{ ds.insert_avg }}</span>
+                                {% if ds.insert_worst != ds.insert_avg %}
+                                    <span class="worst-sub font-mono">worst: {{ ds.insert_worst }}</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="font-mono text-center">
+                            <div class="complexity-cell">
+                                <span class="o-badge-mini {{ get_complexity_class(ds.delete_avg) }}">{{ ds.delete_avg }}</span>
+                                {% if ds.delete_worst != ds.delete_avg %}
+                                    <span class="worst-sub font-mono">worst: {{ ds.delete_worst }}</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="font-mono text-center">
+                            <span class="o-badge-mini o-n">{{ ds.space_worst }}</span>
+                        </td>
+                        <td class="cs-notes-cell text-secondary">
+                            {{ ds.notes }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- 2. SORTING ALGORITHMS TABLE -->
+<!-- ========================================================================= -->
+<section class="card cs-section-card" id="sec-sorting">
+    <div class="cs-section-header">
+        <div class="cs-title-group">
+            <span class="cs-section-badge">Section 2</span>
+            <h2 class="cs-section-title">Sorting Algorithms Chart</h2>
+        </div>
+        <span class="cs-match-count" id="sort-match-count">{{ sorting_algorithms|length }} algorithms</span>
+    </div>
+    <p class="cs-section-desc text-muted">
+        Time complexities across best, average, and worst cases, memory overhead, stability, and algorithmic technique.
+    </p>
+
+    <div class="table-responsive">
+        <table class="cs-table sort-table">
+            <thead>
+                <tr>
+                    <th style="min-width: 150px;">Algorithm</th>
+                    <th style="min-width: 110px;">Best Case</th>
+                    <th style="min-width: 110px;">Average Case</th>
+                    <th style="min-width: 110px;">Worst Case</th>
+                    <th style="min-width: 90px;">Space</th>
+                    <th style="min-width: 80px; text-align: center;">Stable?</th>
+                    <th style="min-width: 140px;">Method</th>
+                    <th>Interview Notes & Trade-offs</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sort in sorting_algorithms %}
+                    <tr class="cs-row sort-row" data-search="{{ sort.name }} {{ sort.method }} {{ sort.notes }} {{ sort.best_time }} {{ sort.avg_time }} {{ sort.worst_time }} {{ sort.stable }}">
+                        <td class="font-semibold">
+                            <span class="sort-name-pill">{{ sort.name }}</span>
+                        </td>
+                        <td class="font-mono text-center">
+                            <span class="o-badge-mini {{ get_complexity_class(sort.best_time) }}">{{ sort.best_time }}</span>
+                        </td>
+                        <td class="font-mono text-center">
+                            <span class="o-badge-mini {{ get_complexity_class(sort.avg_time) }}">{{ sort.avg_time }}</span>
+                        </td>
+                        <td class="font-mono text-center">
+                            <span class="o-badge-mini {{ get_complexity_class(sort.worst_time) }}">{{ sort.worst_time }}</span>
+                        </td>
+                        <td class="font-mono text-center">
+                            <span class="o-badge-mini {{ get_complexity_class(sort.space) }}">{{ sort.space }}</span>
+                        </td>
+                        <td class="text-center">
+                            {% if sort.stable == 'Yes' %}
+                                <span class="badge badge-diff-easy">Yes</span>
+                            {% else %}
+                                <span class="badge badge-diff-hard">No</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted text-xs font-semibold">
+                            {{ sort.method }}
+                        </td>
+                        <td class="cs-notes-cell text-secondary">
+                            {{ sort.notes }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- 3. JAVA COLLECTIONS FRAMEWORK METHODS -->
+<!-- ========================================================================= -->
+<section class="card cs-section-card" id="sec-java-collections">
+    <div class="cs-section-header">
+        <div class="cs-title-group">
+            <span class="cs-section-badge">Section 3</span>
+            <h2 class="cs-section-title">Java Collections Framework Methods</h2>
+        </div>
+        <span class="cs-match-count" id="java-match-count">{{ java_collections|length }} methods</span>
+    </div>
+    <p class="cs-section-desc text-muted">
+        Essential methods for List, Map, Set, Queue, PriorityQueue, and Deque with their algorithmic time complexities.
+    </p>
+
+    <!-- Sub-category filters for Java Collections -->
+    <div class="java-filter-pills">
+        <button class="java-pill active" onclick="filterJavaCategory('all', this)">All Collections</button>
+        <button class="java-pill" onclick="filterJavaCategory('List', this)">List</button>
+        <button class="java-pill" onclick="filterJavaCategory('Map', this)">Map</button>
+        <button class="java-pill" onclick="filterJavaCategory('Set', this)">Set</button>
+        <button class="java-pill" onclick="filterJavaCategory('Queue', this)">Queue & PriorityQueue</button>
+        <button class="java-pill" onclick="filterJavaCategory('Deque', this)">Deque & Stack</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="cs-table java-table">
+            <thead>
+                <tr>
+                    <th style="min-width: 140px;">Class / Interface</th>
+                    <th style="min-width: 220px;">Method Signature</th>
+                    <th>Description & Behavior</th>
+                    <th style="min-width: 140px; text-align: center;">Time Complexity</th>
+                    <th style="min-width: 70px; text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for jc in java_collections %}
+                    <tr class="cs-row java-row" data-category="{{ jc.interface }}" data-search="{{ jc.interface }} {{ jc.class_name }} {{ jc.method }} {{ jc.desc }} {{ jc.time }}">
+                        <td>
+                            <div class="java-class-cell">
+                                <span class="badge badge-topic">{{ jc.class_name }}</span>
+                                <span class="java-interface text-muted">{{ jc.interface }}</span>
+                            </div>
+                        </td>
+                        <td class="font-mono java-method-cell">
+                            <code>{{ jc.method }}</code>
+                        </td>
+                        <td class="text-secondary">
+                            {{ jc.desc }}
+                        </td>
+                        <td class="font-mono text-center">
+                            <span class="o-badge-mini {{ get_complexity_class(jc.time) }}">{{ jc.time }}</span>
+                        </td>
+                        <td style="text-align: right;">
+                            <button 
+                                class="btn btn-sm btn-ghost copy-btn" 
+                                onclick="copyMethodText(this, '{{ jc.method }}')"
+                                title="Copy method signature"
+                            >
+                                📋
+                            </button>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- 4. COMMON PROBLEM PATTERNS & WHEN TO USE -->
+<!-- ========================================================================= -->
+<section class="card cs-section-card" id="sec-patterns">
+    <div class="cs-section-header">
+        <div class="cs-title-group">
+            <span class="cs-section-badge">Section 4</span>
+            <h2 class="cs-section-title">Common Algorithmic Problem Patterns</h2>
+        </div>
+        <span class="cs-match-count" id="pattern-match-count">{{ problem_patterns|length }} patterns</span>
+    </div>
+    <p class="cs-section-desc text-muted">
+        How to recognize when to use each major algorithmic pattern, problem statement clues, baseline complexities, and common pitfalls.
+    </p>
+
+    <div class="table-responsive">
+        <table class="cs-table patterns-table">
+            <thead>
+                <tr>
+                    <th style="min-width: 170px;">Pattern Name</th>
+                    <th style="min-width: 240px;">When to Use & Problem Clues</th>
+                    <th style="min-width: 130px; text-align: center;">Baseline Complexities</th>
+                    <th style="min-width: 220px;">Classic LeetCode Examples</th>
+                    <th style="min-width: 200px;">Common Pitfalls & Edge Cases</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pat in problem_patterns %}
+                    <tr class="cs-row pattern-row" data-search="{{ pat.pattern }} {{ pat.when_to_use }} {{ pat.clues }} {{ pat.examples }} {{ pat.pitfalls }} {{ pat.time_baseline }}">
+                        <td class="font-semibold">
+                            <div class="pattern-title-cell">
+                                <span class="pattern-name">{{ pat.pattern }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="when-use-cell">
+                                <p class="when-text">{{ pat.when_to_use }}</p>
+                                <div class="clues-box">
+                                    <span class="clues-label">🔑 Clues:</span> {{ pat.clues }}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="font-mono text-center">
+                            <div class="complexity-cell">
+                                <span class="o-badge-mini o-green">{{ pat.time_baseline }}</span>
+                                <span class="worst-sub font-mono">Space: {{ pat.space_baseline }}</span>
+                            </div>
+                        </td>
+                        <td class="examples-cell">
+                            <p class="examples-text text-secondary">{{ pat.examples }}</p>
+                        </td>
+                        <td class="pitfalls-cell text-secondary">
+                            <p class="pitfalls-text">{{ pat.pitfalls }}</p>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- No Search Results State -->
+<div id="cs-no-results" class="card empty-state" style="display: none;">
+    <div class="empty-icon">🔍</div>
+    <h3>No matching items found</h3>
+    <p>Try searching for a different keyword like "O(1)", "Tree", "sort", or "Binary Search".</p>
+    <button class="btn btn-secondary" onclick="clearCheatsheetSearch()">Clear Search</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Helper function for copy button
+    function copyMethodText(btn, text) {
+        navigator.clipboard.writeText(text).then(() => {
+            const orig = btn.innerHTML;
+            btn.innerHTML = '✓';
+            setTimeout(() => { btn.innerHTML = orig; }, 1500);
+        });
+    }
+
+    // Jump to section with active tab pill
+    function jumpToSection(sectionId, btn) {
+        document.querySelectorAll(".cs-nav-pill").forEach(p => p.classList.remove("active"));
+        if (btn) btn.classList.add("active");
+
+        if (sectionId === "all") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            document.querySelectorAll(".cs-section-card").forEach(c => c.style.display = "block");
+        } else {
+            const target = document.getElementById(sectionId);
+            if (target) {
+                target.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        }
+    }
+
+    // Filter Java Collections by interface category
+    function filterJavaCategory(cat, btn) {
+        document.querySelectorAll(".java-pill").forEach(p => p.classList.remove("active"));
+        if (btn) btn.classList.add("active");
+
+        const rows = document.querySelectorAll(".java-row");
+        let visibleCount = 0;
+
+        rows.forEach(r => {
+            const rowCat = r.getAttribute("data-category");
+            if (cat === "all" || rowCat === cat) {
+                r.style.display = "";
+                visibleCount++;
+            } else {
+                r.style.display = "none";
+            }
+        });
+
+        const badge = document.getElementById("java-match-count");
+        if (badge) badge.textContent = `${visibleCount} methods`;
+    }
+
+    // Global Search across all tables
+    function filterCheatsheet(query) {
+        const q = query.trim().toLowerCase();
+        const clearBtn = document.getElementById("clear-cs-search-btn");
+        if (clearBtn) clearBtn.style.display = q ? "block" : "none";
+
+        const allRows = document.querySelectorAll(".cs-row");
+        const sections = [
+            { id: "sec-data-structures", rowClass: "ds-row", countId: "ds-match-count", unit: "entries" },
+            { id: "sec-sorting", rowClass: "sort-row", countId: "sort-match-count", unit: "algorithms" },
+            { id: "sec-java-collections", rowClass: "java-row", countId: "java-match-count", unit: "methods" },
+            { id: "sec-patterns", rowClass: "pattern-row", countId: "pattern-match-count", unit: "patterns" },
+        ];
+
+        let totalMatches = 0;
+
+        sections.forEach(sec => {
+            const secRows = document.querySelectorAll(`.${sec.rowClass}`);
+            let secMatches = 0;
+
+            secRows.forEach(row => {
+                const searchText = (row.getAttribute("data-search") || "").toLowerCase();
+                if (!q || searchText.includes(q)) {
+                    row.style.display = "";
+                    secMatches++;
+                    totalMatches++;
+                } else {
+                    row.style.display = "none";
+                }
+            });
+
+            // Update section count
+            const countEl = document.getElementById(sec.countId);
+            if (countEl) countEl.textContent = `${secMatches} ${sec.unit}`;
+
+            // Hide section if 0 matches
+            const secCard = document.getElementById(sec.id);
+            if (secCard) {
+                secCard.style.display = secMatches > 0 ? "block" : (q ? "none" : "block");
+            }
+        });
+
+        const noResults = document.getElementById("cs-no-results");
+        if (noResults) {
+            noResults.style.display = (q && totalMatches === 0) ? "flex" : "none";
+        }
+    }
+
+    function clearCheatsheetSearch() {
+        const input = document.getElementById("cheatsheet-search");
+        if (input) input.value = "";
+        filterCheatsheet("");
+    }
+</script>
+{% endblock %}

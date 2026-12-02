@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Topic Tree - LeetCode Interview Prep{% endblock %}
+
+{% block content %}
+<div class="tree-page-header">
+    <div class="tree-header-titles">
+        <h1 class="page-title">
+            <span class="gradient-text">DSA Topic Tree</span>
+        </h1>
+        <p class="page-subtitle">
+            Interactive collapsible knowledge tree. Click any node to open its solved problems panel.
+        </p>
+    </div>
+
+    <!-- Quick Stats Pills -->
+    <div class="tree-stats-row">
+        <div class="tree-stat-pill">
+            <span class="stat-pill-label">Total:</span>
+            <span class="stat-pill-val font-mono text-white">{{ stats.total or 0 }}</span>
+        </div>
+        <div class="tree-stat-pill stat-pill-easy">
+            <span class="stat-pill-label">Easy:</span>
+            <span class="stat-pill-val font-mono text-easy">{{ stats.easy_count or 0 }}</span>
+        </div>
+        <div class="tree-stat-pill stat-pill-medium">
+            <span class="stat-pill-label">Medium:</span>
+            <span class="stat-pill-val font-mono text-medium">{{ stats.medium_count or 0 }}</span>
+        </div>
+        <div class="tree-stat-pill stat-pill-hard">
+            <span class="stat-pill-label">Hard:</span>
+            <span class="stat-pill-val font-mono text-hard">{{ stats.hard_count or 0 }}</span>
+        </div>
+        <a href="{{ url_for('problems_list') }}#add-form" class="btn btn-sm btn-primary ml-auto">
+            + Add Problem
+        </a>
+    </div>
+</div>
+
+<!-- Controls & Filter Toolbar -->
+<section class="card tree-controls-card">
+    <div class="tree-toolbar">
+        <div class="tree-search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input 
+                type="text" 
+                id="tree-search-input" 
+                class="form-control form-control-sm tree-search-field" 
+                placeholder="Search topic or pattern (e.g. Tree, Sliding Window, DP)..."
+                oninput="filterTreeNodes(this.value)"
+            >
+            <button id="clear-search-btn" class="search-clear-btn" onclick="clearTreeSearch()" style="display: none;">✕</button>
+        </div>
+
+        <div class="tree-action-buttons">
+            <button class="btn btn-sm btn-secondary" onclick="expandAllNodes()" title="Expand all branches">
+                <span>➕</span> Expand All
+            </button>
+            <button class="btn btn-sm btn-secondary" onclick="collapseAllNodes()" title="Collapse to main topics">
+                <span>➖</span> Collapse All
+            </button>
+            <button class="btn btn-sm btn-secondary" id="toggle-solved-btn" onclick="toggleSolvedOnly()" title="Toggle display of solved vs all nodes">
+                <span id="solved-toggle-icon">👁️</span> <span id="solved-toggle-text">Show Solved Only</span>
+            </button>
+            <button class="btn btn-sm btn-outline" onclick="resetTreeView()" title="Reset zoom and center view">
+                <span>🎯</span> Reset View
+            </button>
+        </div>
+
+        <!-- Legend -->
+        <div class="tree-legend">
+            <span class="legend-item">
+                <span class="legend-dot dot-active"></span> Solved (&gt;0)
+            </span>
+            <span class="legend-item">
+                <span class="legend-dot dot-zero"></span> Unsolved (0)
+            </span>
+        </div>
+    </div>
+</section>
+
+<!-- Tree Canvas Viewport -->
+<div class="tree-viewport-container card">
+    <div id="tree-loading" class="tree-loading-overlay">
+        <div class="spinner"></div>
+        <p>Loading DSA Knowledge Graph...</p>
+    </div>
+    <div id="tree-canvas" class="tree-canvas"></div>
+    <div class="canvas-zoom-hint">
+        <span>Scroll to Zoom &bull; Drag to Pan &bull; Click Node to Open Panel</span>
+    </div>
+</div>
+
+<!-- Side Panel Drawer for Solved Problems -->
+<div id="side-panel-backdrop" class="side-panel-backdrop" onclick="closeSidePanel()"></div>
+<aside id="side-panel" class="side-panel" aria-hidden="true">
+    <div class="side-panel-header">
+        <div class="side-panel-titles">
+            <div class="side-panel-tag-row">
+                <span id="panel-node-type" class="badge badge-topic">Topic</span>
+                <span id="panel-problem-count-badge" class="badge badge-count">0 Problems</span>
+            </div>
+            <h2 id="panel-node-title" class="side-panel-title">Topic Name</h2>
+            <p id="panel-parent-info" class="side-panel-subtitle text-muted"></p>
+        </div>
+        <button class="side-panel-close-btn" onclick="closeSidePanel()" title="Close side panel (Esc)">&times;</button>
+    </div>
+
+    <div class="side-panel-body">
+        <!-- Problems List Container -->
+        <div id="panel-problems-list" class="panel-problems-list">
+            <!-- Dynamically populated via JS -->
+        </div>
+
+        <!-- Empty State Container -->
+        <div id="panel-empty-state" class="panel-empty-state" style="display: none;">
+            <div class="panel-empty-icon">🎯</div>
+            <h3 class="panel-empty-heading">No solved problems yet</h3>
+            <p class="panel-empty-text">
+                You haven't logged any solutions for <strong id="empty-node-name">this pattern</strong> yet.
+            </p>
+            <a id="panel-add-problem-btn" href="{{ url_for('problems_list') }}#add-form" class="btn btn-primary btn-sm">
+                + Add Problem for This Topic
+            </a>
+        </div>
+    </div>
+</aside>
+{% endblock %}
+
+{% block scripts %}
+<!-- D3.js v7 CDN -->
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="{{ url_for('static', filename='tree.js') }}"></script>
+{% endblock %}
