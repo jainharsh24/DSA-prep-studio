@@ -187,7 +187,7 @@
                                     </button>
                                 </div>
                                 <span class="approach-hint">
-                                    AI Interview Coach evaluates algorithmic correctness, complexities, edge cases, and alternatives.
+                                    AI Coach analyzes your submitted code's approach, compares alternatives, and highlights what you missed explaining.
                                 </span>
                             </div>
                         </form>
@@ -211,19 +211,20 @@
                             </div>
 
                             <div class="explain-box-body">
-                                <!-- 1. Correct Approach -->
+                                <!-- 1. Given Code Approach -->
+                                {% set approach_bullets = exp.get('given_code_approach') or exp.get('correct_approach') or [] %}
                                 <div class="coach-section">
                                     <h4 class="coach-section-title">
-                                        <span class="section-icon">🎯</span> Correct & Optimal Approach
+                                        <span class="section-icon">🎯</span> Given Code Approach
                                     </h4>
                                     <ul class="coach-bullet-list">
-                                        {% for item in exp.correct_approach %}
+                                        {% for item in approach_bullets %}
                                             <li>{{ item }}</li>
                                         {% endfor %}
                                     </ul>
                                 </div>
 
-                                <!-- 2. Why this data structure -->
+                                <!-- 2. Why This Data Structure? -->
                                 <div class="coach-section">
                                     <h4 class="coach-section-title">
                                         <span class="section-icon">🏗️</span> Why This Data Structure?
@@ -250,10 +251,10 @@
                                     </div>
                                 </div>
 
-                                <!-- 4. Alternative Methods Table -->
+                                <!-- 4. Alternative Methods & Trade-offs -->
                                 <div class="coach-section">
                                     <h4 class="coach-section-title">
-                                        <span class="section-icon">🔄</span> Alternative Methods & Trade-offs
+                                        <span class="section-icon">🔄</span> Alternative Methods &amp; Trade-offs
                                     </h4>
                                     {% if exp.alternative_methods %}
                                         <div class="table-responsive">
@@ -263,7 +264,7 @@
                                                         <th>Method</th>
                                                         <th style="width: 110px;">Time</th>
                                                         <th style="width: 110px;">Space</th>
-                                                        <th>Why Not Used / Interview Trade-off</th>
+                                                        <th>Why Not Used / Comparison</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -283,62 +284,57 @@
                                     {% endif %}
                                 </div>
 
-                                <!-- 5. Strict Critique: What I got right vs What I missed -->
+                                <!-- 5. What You Missed to Explain (focused on approach & why used) -->
                                 <div class="coach-section">
-                                    <div class="critique-grid">
-                                        <!-- What I Got Right -->
-                                        <div class="critique-card critique-right">
-                                            <h4 class="critique-title text-success">
-                                                <span>✅</span> What You Got Right
-                                            </h4>
-                                            {% if exp.what_i_got_right %}
-                                                <ul class="critique-list">
-                                                    {% for right_item in exp.what_i_got_right %}
-                                                        <li>{{ right_item }}</li>
-                                                    {% endfor %}
-                                                </ul>
-                                            {% else %}
-                                                <p class="text-muted">No explicit strengths identified.</p>
-                                            {% endif %}
-                                        </div>
-
-                                        <!-- What I Missed -->
-                                        <div class="critique-card critique-missed">
-                                            <h4 class="critique-title text-danger">
-                                                <span>⚠️</span> What You Missed & Edge Cases
-                                            </h4>
-                                            {% if exp.what_i_missed %}
-                                                <ul class="critique-list">
-                                                    {% for missed_item in exp.what_i_missed %}
-                                                        <li>{{ missed_item }}</li>
-                                                    {% endfor %}
-                                                </ul>
-                                            {% else %}
-                                                <p class="text-muted">No major omissions detected. Great job!</p>
-                                            {% endif %}
-                                        </div>
+                                    <div class="critique-card critique-missed">
+                                        <h4 class="critique-title text-danger">
+                                            <span>⚠️</span> What You Missed to Explain
+                                        </h4>
+                                        {% if exp.what_i_missed %}
+                                            <ul class="critique-list">
+                                                {% for missed_item in exp.what_i_missed %}
+                                                    <li>{{ missed_item }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        {% else %}
+                                            <p class="text-muted">You clearly explained your code's approach and why you used it!</p>
+                                        {% endif %}
                                     </div>
                                 </div>
 
-                                <!-- 6. Pseudo Code -->
-                                {% if exp.pseudo_code %}
-                                    <div class="coach-section">
-                                        <div class="pseudo-header">
-                                            <h4 class="coach-section-title">
-                                                <span class="section-icon">💻</span> Optimal Pseudo-Code / Logic
+                                <!-- 6. Final Correct Explanation (2-3 simple lines on how to explain this code) -->
+                                <div class="coach-section">
+                                    {% set raw_ce = exp.get('correct_explanation') if exp is mapping else None %}
+                                    {% set ce_text = raw_ce.full_spoken_script if raw_ce is mapping else raw_ce %}
+                                    {% if ce_text %}
+                                        <div class="final-explanation-card">
+                                            <div class="final-exp-header">
+                                                <h4 class="coach-section-title" style="margin-bottom: 0;">
+                                                    <span class="section-icon">🎤</span> Correct Explanation
+                                                </h4>
+                                                <button 
+                                                    class="btn btn-sm btn-ghost copy-btn"
+                                                    onclick="copyCode(this, 'correct-exp-{{ sub.id }}')"
+                                                    title="Copy correct explanation"
+                                                >
+                                                    📋 Copy
+                                                </button>
+                                            </div>
+                                            <div class="spoken-script-box">
+                                                <p id="correct-exp-{{ sub.id }}" class="spoken-script-text">{{ ce_text }}</p>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <div class="final-explanation-card final-exp-legacy">
+                                            <h4 class="coach-section-title" style="margin-bottom: 0.35rem;">
+                                                <span class="section-icon">🎤</span> Correct Explanation
                                             </h4>
-                                            <button 
-                                                class="btn btn-sm btn-ghost copy-btn"
-                                                onclick="copyCode(this, 'pseudo-code-{{ sub.id }}')"
-                                            >
-                                                📋 Copy
-                                            </button>
+                                            <p class="text-muted" style="font-size: 0.875rem;">
+                                                Click <strong>Regenerate Analysis</strong> above to generate the concise 2–3 line Correct Explanation.
+                                            </p>
                                         </div>
-                                        <div class="pseudo-container">
-                                            <pre class="code-pre"><code id="pseudo-code-{{ sub.id }}" class="code-block font-mono">{{ exp.pseudo_code }}</code></pre>
-                                        </div>
-                                    </div>
-                                {% endif %}
+                                    {% endif %}
+                                </div>
                             </div>
                         </div>
                     {% endif %}

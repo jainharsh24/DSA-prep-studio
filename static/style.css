@@ -879,7 +879,7 @@ body {
         flex-direction: column;
         align-items: flex-end;
     }
-    .complexity-grid, .critique-grid {
+    .complexity-grid {
         grid-template-columns: 1fr;
     }
     .approach-actions-bar {
@@ -1144,22 +1144,11 @@ body {
     color: #f8fafc;
 }
 
-/* Critique 2-column Grid */
-.critique-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
-}
-
+/* Single-column Critique Card ("What You Missed to Explain") */
 .critique-card {
     padding: 1.25rem;
     border-radius: var(--radius-md);
     border: 1px solid transparent;
-}
-
-.critique-right {
-    background: rgba(16, 185, 129, 0.08);
-    border-color: rgba(16, 185, 129, 0.25);
 }
 
 .critique-missed {
@@ -1176,7 +1165,6 @@ body {
     gap: 0.4rem;
 }
 
-.text-success { color: #34d399; }
 .text-danger { color: #f87171; }
 
 .critique-list {
@@ -1193,35 +1181,12 @@ body {
     color: #f1f5f9;
 }
 
-.critique-right .critique-list li::before {
-    content: "✓";
-    position: absolute;
-    left: 0.15rem;
-    color: #10b981;
-    font-weight: 800;
-}
-
 .critique-missed .critique-list li::before {
     content: "✕";
     position: absolute;
     left: 0.15rem;
     color: #ef4444;
     font-weight: 800;
-}
-
-/* Pseudo Code Block */
-.pseudo-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.4rem;
-}
-
-.pseudo-container {
-    background: #060912;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    overflow: hidden;
 }
 
 /* ==========================================================================
@@ -2170,5 +2135,44 @@ body {
     .complexity-legend-bar {
         overflow-x: auto;
     }
+}
+
+/* ==========================================================================
+   Correct Explanation Block (Concise 2-3 Line Summary)
+   ========================================================================== */
+
+.final-explanation-card {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, rgba(15, 23, 42, 0.85) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: var(--radius-md);
+    padding: 1.35rem 1.5rem;
+}
+
+.final-exp-legacy {
+    background: rgba(30, 41, 59, 0.45);
+    border-color: var(--border-color);
+}
+
+.final-exp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.85rem;
+    flex-wrap: wrap;
+}
+
+.spoken-script-box {
+    background: rgba(6, 12, 24, 0.75);
+    border-left: 3px solid #10b981;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 1rem 1.25rem;
+}
+
+.spoken-script-text {
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: #f8fafc;
+    white-space: pre-wrap;
 }
 

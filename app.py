@@ -279,7 +279,11 @@ def process_explanation(submission_id: int):
             problem_no=sub["leetcode_no"],
             title=sub["title"],
             code=sub["code"],
-            my_approach=my_approach
+            my_approach=my_approach,
+            language=sub.get("language"),
+            topic=sub.get("topic"),
+            subtopic=sub.get("subtopic"),
+            difficulty=sub.get("difficulty"),
         )
 
         # 4. Save to explanations table

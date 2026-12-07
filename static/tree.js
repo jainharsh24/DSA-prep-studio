@@ -56,7 +56,12 @@ async function initTopicTree() {
     }
 }
 
-function renderTree(data) {
+// Deterministic unique key per node (prevents D3 DOM-binding collisions across expand/collapse/filter)
+function getNodeKey(d) {
+    return `${d.data.type || 'node'}::${d.data.topic || ''}::${d.data.name}`;
+}
+
+function renderTree(data, options = {}) {
     const container = document.getElementById("tree-canvas");
     if (!container) return;
     container.innerHTML = "";
@@ -103,13 +108,16 @@ function renderTree(data) {
     gLink = g.append("g").attr("class", "tree-links");
     gNode = g.append("g").attr("class", "tree-nodes");
 
-    // Hierarchy and tree layout
+    // Build hierarchy and assign unique IDs to every node upfront
     rootNode = d3.hierarchy(data, d => d.children);
+    rootNode.each(d => {
+        d.id = getNodeKey(d);
+    });
     rootNode.x0 = height / 2;
     rootNode.y0 = 60;
 
-    // By default, collapse subtopics of main topics, keeping root and main topics expanded
-    if (rootNode.children) {
+    // In default view, collapse subtopics under main topics; in Solved Only view, show all solved branches expanded
+    if (!options.expandAll && rootNode.children) {
         rootNode.children.forEach(collapseSubtopics);
     }
 
@@ -139,22 +147,7 @@ function expandNode(d) {
     }
 }
 
-function collapseNode(d) {
-    if (d.children) {
-        d._children = d.children;
-        d._children.forEach(collapseNode);
-        d.children = null;
-    }
-}
-
 function updateTree(source) {
-    // Determine dynamic height based on visible leaf count
-    let visibleLeaves = 0;
-    rootNode.each(d => {
-        if (!d.children) visibleLeaves++;
-    });
-
-    const dynamicHeight = Math.max(700, visibleLeaves * 40);
     treeLayout = d3.tree().nodeSize([NODE_HEIGHT, NODE_WIDTH]);
     treeLayout(rootNode);
 
@@ -162,11 +155,10 @@ function updateTree(source) {
     const links = rootNode.links();
 
     // -------------------------------------------------------------------------
-    // Nodes Update
+    // Nodes Update (keyed by globally unique d.id assigned in renderTree)
     // -------------------------------------------------------------------------
-    let i = 0;
     const node = gNode.selectAll("g.tree-node")
-        .data(nodes, d => d.id || (d.id = ++i));
+        .data(nodes, d => d.id);
 
     // Enter new nodes at parent's previous position
     const nodeEnter = node.enter().append("g")
@@ -202,40 +194,45 @@ function updateTree(source) {
     // Node Name Text
     textGroup.append("text")
         .attr("class", "node-label")
-        .attr("dy", "0.1em")
-        .text(d => d.data.name);
+        .attr("dy", "0.1em");
 
     // Count Pill (e.g. 4)
     const countBadge = textGroup.append("g")
-        .attr("class", "node-count-badge")
-        .attr("transform", function(d) {
-            // Place after node name
-            const labelLength = d.data.name.length * 7.5;
-            return `translate(${labelLength + 8}, -8)`;
-        });
+        .attr("class", "node-count-badge");
 
     countBadge.append("rect")
         .attr("class", "count-badge-bg")
         .attr("rx", 9)
         .attr("ry", 9)
-        .attr("width", d => Math.max(22, String(d.data.count).length * 8 + 14))
         .attr("height", 18);
 
     countBadge.append("text")
         .attr("class", "count-badge-text")
-        .attr("x", d => Math.max(22, String(d.data.count).length * 8 + 14) / 2)
         .attr("y", 12.5)
-        .attr("text-anchor", "middle")
+        .attr("text-anchor", "middle");
+
+    // MERGE & UPDATE existing + new nodes so labels, badges, and classes always stay in sync
+    const nodeMerged = node.merge(nodeEnter);
+
+    nodeMerged.select(".node-label")
+        .text(d => d.data.name);
+
+    nodeMerged.select(".node-count-badge")
+        .attr("transform", d => `translate(${d.data.name.length * 7.5 + 8}, -8)`);
+
+    nodeMerged.select(".count-badge-bg")
+        .attr("width", d => Math.max(22, String(d.data.count).length * 8 + 14));
+
+    nodeMerged.select(".count-badge-text")
+        .attr("x", d => Math.max(22, String(d.data.count).length * 8 + 14) / 2)
         .text(d => d.data.count);
 
-    // UPDATE existing nodes
-    const nodeUpdate = node.merge(nodeEnter).transition().duration(DURATION)
+    nodeMerged.select(".node-circle")
+        .attr("class", d => `node-circle ${d._children ? 'has-collapsed-children' : ''}`);
+
+    nodeMerged.transition().duration(DURATION)
         .attr("class", d => getNodeClass(d))
         .attr("transform", d => `translate(${d.y},${d.x})`);
-
-    // Update styling on merge
-    node.merge(nodeEnter).select(".node-circle")
-        .attr("class", d => `node-circle ${d._children ? 'has-collapsed-children' : ''}`);
 
     // EXIT removing nodes
     node.exit().transition().duration(DURATION)
@@ -467,26 +464,32 @@ function toggleSolvedOnly() {
         }
     }
 
-    // Re-filter the tree data or toggle visibility
+    if (!rawTreeData) return;
+
+    // Re-render from an immutable filtered copy so D3 nodes/counts never mix or collide
     if (showSolvedOnly) {
-        filterSolvedOnly(rootNode);
+        const solvedTree = buildSolvedOnlyTree(rawTreeData);
+        renderTree(solvedTree, { expandAll: true });
     } else {
-        // Restore full tree from rawTreeData
         renderTree(rawTreeData);
+    }
+
+    if (currentSearchTerm) {
+        filterTreeNodes(currentSearchTerm);
     }
 }
 
-function filterSolvedOnly(node) {
-    if (!node) return;
-    if (node.children) {
-        node.children = node.children.filter(c => c.data.count > 0);
-        node.children.forEach(filterSolvedOnly);
-    }
-    if (node._children) {
-        node._children = node._children.filter(c => c.data.count > 0);
-        node._children.forEach(filterSolvedOnly);
-    }
-    updateTree(node);
+// Build a clean copy of the tree keeping only branches with solved problems (count > 0)
+function buildSolvedOnlyTree(node) {
+    if (!node) return null;
+    const filteredChildren = (node.children || [])
+        .filter(child => child.count > 0)
+        .map(buildSolvedOnlyTree);
+
+    return {
+        ...node,
+        children: filteredChildren
+    };
 }
 
 // Search Filter
